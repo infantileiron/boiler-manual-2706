@@ -1,0 +1,7 @@
+{
+  "command": "withdraw_manual",
+  "payload": {
+    "manual": "CL-H-LINT"
+  },
+  "expected_generation": 1
+}
