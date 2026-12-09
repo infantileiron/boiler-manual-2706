@@ -1,4 +1,4 @@
-from app import deltas, feedback, inventory, journal, observability, policies, release_checks, releases
+from app import deltas, feedback, inventory, journal, lookups, observability, policies, release_checks, releases
 from app.access import Actor
 from app.db import Store
 from app.domain.contracts import COMMANDS, DEMOS, OTHER_POLICY, POLICY, PROFILE, RECORDS
@@ -17,6 +17,7 @@ class CatalogService:
     def seed(self):
         with self.store.transaction(write=True) as db:
             current = releases.active(db)
+            lookups.seed_branches(db)
             if current is not None:
                 return {"created": False, **current}
             inventory.ingest(db, [{"id": row["id"], "sequence": 1, "record": row} for row in RECORDS])
@@ -75,6 +76,24 @@ class CatalogService:
         actor.require("feedback")
         with self.store.transaction(write=True) as db:
             return feedback.record(db, actor.name, payload)
+
+    def register_lookups(self, actor, payload):
+        actor.require("feedback")
+        with self.store.transaction(write=True) as db:
+            return lookups.register_lookups(db, payload.get("lookups"))
+
+    def register_receipts(self, actor, payload, key):
+        actor.require("feedback")
+        body = object_value(payload)
+        with self.store.transaction(write=True) as db:
+            def apply():
+                return lookups.register_receipts(db, body.get("receipts"))
+            return journal.once(db, actor.name, key, "receipts", body, apply)
+
+    def monthly_report(self, actor, period, compare=None):
+        actor.require("audit")
+        with self.store.transaction() as db:
+            return lookups.monthly_report(db, period, compare)
 
     def edit(self, actor, action, body, key):
         actor.require("publish" if action in {"publish", "rollback"} else

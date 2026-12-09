@@ -1,4 +1,4 @@
-VERSION = 1
+VERSION = 2
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS documents (
@@ -76,7 +76,57 @@ CREATE TABLE IF NOT EXISTS responses (
     created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (impression, item, event)
 );
+CREATE TABLE IF NOT EXISTS branches (
+    code TEXT PRIMARY KEY,
+    name TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS lookups (
+    id TEXT PRIMARY KEY,
+    branch TEXT NOT NULL REFERENCES branches(code),
+    generation INTEGER NOT NULL REFERENCES releases(generation),
+    period TEXT NOT NULL CHECK(length(period)=7),
+    consulted_at TEXT NOT NULL,
+    created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS receipts (
+    lookup_id TEXT PRIMARY KEY REFERENCES lookups(id),
+    generation INTEGER NOT NULL REFERENCES releases(generation),
+    period TEXT NOT NULL CHECK(length(period)=7),
+    completed INTEGER NOT NULL CHECK(completed IN (0,1)),
+    received_at TEXT NOT NULL,
+    created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
 CREATE INDEX IF NOT EXISTS changes_by_document ON changes(document_id, change_no DESC);
 CREATE INDEX IF NOT EXISTS impression_actor ON impressions(actor, generation);
 CREATE INDEX IF NOT EXISTS journal_generation ON journal(generation, event DESC);
+CREATE INDEX IF NOT EXISTS lookups_period ON lookups(period, branch, generation);
+CREATE INDEX IF NOT EXISTS receipts_period ON receipts(period, completed);
 """
+
+# Additive statements used to upgrade a version 1 database without touching its data.
+MIGRATIONS = {
+    2: [
+        """CREATE TABLE IF NOT EXISTS branches (
+            code TEXT PRIMARY KEY,
+            name TEXT NOT NULL
+        )""",
+        """CREATE TABLE IF NOT EXISTS lookups (
+            id TEXT PRIMARY KEY,
+            branch TEXT NOT NULL REFERENCES branches(code),
+            generation INTEGER NOT NULL REFERENCES releases(generation),
+            period TEXT NOT NULL CHECK(length(period)=7),
+            consulted_at TEXT NOT NULL,
+            created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )""",
+        """CREATE TABLE IF NOT EXISTS receipts (
+            lookup_id TEXT PRIMARY KEY REFERENCES lookups(id),
+            generation INTEGER NOT NULL REFERENCES releases(generation),
+            period TEXT NOT NULL CHECK(length(period)=7),
+            completed INTEGER NOT NULL CHECK(completed IN (0,1)),
+            received_at TEXT NOT NULL,
+            created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )""",
+        "CREATE INDEX IF NOT EXISTS lookups_period ON lookups(period, branch, generation)",
+        "CREATE INDEX IF NOT EXISTS receipts_period ON receipts(period, completed)",
+    ],
+}

@@ -55,6 +55,11 @@ def dispatch_get(service, actor, path, query):
         return {"events": service.events(actor, query_integer(query, "after", 0))}
     if path == "/v1/measurements":
         return service.measurements(actor, query_integer(query, "generation"))
+    if path == "/v1/report":
+        period = query.get("period")
+        if period is None:
+            raise BusinessError("period query parameter is required (YYYY-MM)")
+        return service.monthly_report(actor, period, query.get("compare"))
     raise Missing("No such endpoint")
 
 
@@ -65,6 +70,12 @@ def dispatch_post(service, actor, path, payload, key):
         return service.preview(actor, payload)
     if path == "/v1/feedback":
         return service.add_feedback(actor, payload)
+    if path == "/v1/lookups":
+        return service.register_lookups(actor, payload)
+    if path == "/v1/receipts":
+        if not key:
+            raise BusinessError("Receipt batches require an Idempotency-Key")
+        return service.register_receipts(actor, payload, key)
     commands = {"ingest", "stage", "publish", "rollback", "operate"}
     prefix = "/v1/"
     if path.startswith(prefix) and path[len(prefix):] in commands:

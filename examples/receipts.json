@@ -1,0 +1,7 @@
+{
+  "receipts": [
+    {"lookup_id": "2026-09-binhe-0001", "completed": true, "received_at": "2026-09-20T10:00"},
+    {"lookup_id": "2026-09-binhe-0002", "completed": true, "received_at": "2026-10-02T10:00"},
+    {"lookup_id": "2026-09-tadong-0001", "completed": false, "received_at": "2026-10-03T10:00"}
+  ]
+}

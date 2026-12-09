@@ -1,0 +1,7 @@
+{
+  "lookups": [
+    {"id": "2026-09-binhe-0001", "branch": "binhe", "consulted_at": "2026-09-05T08:00"},
+    {"id": "2026-09-binhe-0002", "branch": "binhe", "consulted_at": "2026-09-05T09:15"},
+    {"id": "2026-09-tadong-0001", "branch": "tadong", "consulted_at": "2026-09-06T08:30"}
+  ]
+}

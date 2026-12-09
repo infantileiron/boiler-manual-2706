@@ -115,6 +115,28 @@
         "tests/test_domain.py::ManualRetrieval.test_unrelated_turn_does_not_expire_manual_snapshot",
         "tests/test_domain.py::ManualRetrieval.test_withdrawal_permission"
       ]
+    },
+    {
+      "name": "月度查阅汇总、回执与版本归属",
+      "paths": [
+        "app/lookups.py",
+        "app/schema.py",
+        "app/db.py"
+      ],
+      "tests": [
+        "tests/test_report.py::ReportTests.test_simpson_paradox_distinguishes_structure_from_branch_decline",
+        "tests/test_report.py::ReportTests.test_actual_branch_decline_is_flagged_even_when_total_drops_less",
+        "tests/test_report.py::ReportTests.test_late_receipt_counts_in_consultation_month_not_arrival_month",
+        "tests/test_report.py::ReportTests.test_retry_same_batch_deduplicates_even_concurrently_and_cannot_change_content",
+        "tests/test_report.py::ReportTests.test_duplicate_lookup_registration_is_ignored",
+        "tests/test_report.py::ReportTests.test_backfilled_receipt_keeps_the_manual_generation_of_the_lookup",
+        "tests/test_report.py::ReportTests.test_unknown_lookup_receipt_rolls_back_and_lookup_validation",
+        "tests/test_report.py::ReportTests.test_role_gates_report_and_writes",
+        "tests/test_report.py::ReportTests.test_reconciliation_counts_and_pending",
+        "tests/test_report.py::PerformanceTests.test_twenty_thousand_lookups_and_receipts_complete_quickly",
+        "tests/test_report.py::MigrationTests.test_version_one_database_upgrades_without_data_loss",
+        "tests/test_report_http.py::ReportHttpTests.test_lookup_receipt_report_flow_over_http"
+      ]
     }
   ],
   "pitfalls": [
@@ -153,6 +175,22 @@
     {
       "risk": "游标翻页期间的新变化打乱当前批次复核",
       "test": "tests/test_deltas.py::DeltaTests.test_page_bounds_do_not_move_with_new_writes"
+    },
+    {
+      "risk": "总办结率随门店查阅量占比变化而升降，被误读为门店自身退步（辛普森悖论）",
+      "test": "tests/test_report.py::ReportTests.test_simpson_paradox_distinguishes_structure_from_branch_decline"
+    },
+    {
+      "risk": "月底迟到的回执被记到到达月份，污染当月和次月的办结率",
+      "test": "tests/test_report.py::ReportTests.test_late_receipt_counts_in_consultation_month_not_arrival_month"
+    },
+    {
+      "risk": "手册换版后补录回执被归到新版本，无法还原查阅当时的版本",
+      "test": "tests/test_report.py::ReportTests.test_backfilled_receipt_keeps_the_manual_generation_of_the_lookup"
+    },
+    {
+      "risk": "同一批回执并发重试产生重复计数",
+      "test": "tests/test_report.py::ReportTests.test_retry_same_batch_deduplicates_even_concurrently_and_cannot_change_content"
     }
   ]
 }

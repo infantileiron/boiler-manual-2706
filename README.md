@@ -13,10 +13,30 @@ python3 -m app deltas --limit 4
 python3 -m app --actor demo-viewer --role viewer search examples/query.json
 python3 -m app --actor demo-viewer --role viewer search examples/dirty-query.json
 python3 -m app operate examples/operation.json --key sample-operation
+python3 -m app lookups examples/lookups.json
+python3 -m app receipts examples/receipts.json --key september-batch
+python3 -m app report 2026-09
 python3 -m unittest
 ```
 
 正常样例首条结果为 `CL-H-LINT`。异常样例结果为空或需澄清。
+
+## 月度查阅汇总
+
+总部通报不再只给一条总办结率。`report YYYY-MM`（HTTP 为 `GET /v1/report?period=YYYY-MM`）同时给出：
+
+- 各门店查阅量、办结数、办结率和环比判定 `steady/improved/declined`，以及查阅量占比。
+- 总率环比变化的分解：`structure_effect`（门店查阅量结构变化的混合效应）与 `within_branch_effect`（门店自身办结率变化），二者之和严格等于总率变化。
+- 顶层 `verdict`：总率下降但没有门店自身退步时判为 `structure_shift`，不再据此点名门店整改。
+- `reconciliation`：门店明细之和与总数、总率逐项对账，任一不符即 `ok=false`。
+
+示例（八月滨河 900/95%、塔东 100/30%；九月滨河 600/95%、塔东 200/30%）：两店办结率均未变，总率却由 88.5% 降到 78.75%（-9.75 个百分点）。分解结果 `structure_effect=-0.0975`、`within_branch_effect=0`，判定为结构变化而非塔东退步。
+
+回执规则：
+
+- 查阅登记时记录当时生效的手册 `generation` 和查阅月份 `period`；回执即使次月才到，也按该月份和版本归属，补录不窜月、不窜版本，`by_generation` 可按版本核对。
+- 回执批次必须带幂等键（`--key` / `Idempotency-Key`），同键重试读回首次响应且只落一条业务变化；回执表主键再兜底防重。
+- 两万条查阅加回执的登记与汇总在 10 秒内完成（SQLite WAL、按月份与门店索引）。
 
 ## 业务流程
 

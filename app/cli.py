@@ -51,6 +51,8 @@ def command_handler(args, service, actor):
         return {"events": service.events(actor, args.after)}
     if command == "measurements":
         return service.measurements(actor, args.generation)
+    if command == "report":
+        return service.monthly_report(actor, args.period, args.compare)
     body = input_file(args.input)
     if command == "search":
         return service.search(actor, body, args.observe)
@@ -58,6 +60,10 @@ def command_handler(args, service, actor):
         return service.preview(actor, body)
     if command == "feedback":
         return service.add_feedback(actor, body)
+    if command == "lookups":
+        return service.register_lookups(actor, body)
+    if command == "receipts":
+        return service.register_receipts(actor, body, args.key)
     return service.edit(actor, command, body, args.key)
 
 
